@@ -100,6 +100,9 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
 .share:hover{background:#dfe3e8}
 .share svg{width:1.2rem;height:1.2rem}
 #shareUrl{width:100%;font:inherit;font-size:1rem;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.6rem}
+#qr{width:min(24rem,calc(100vw - 2rem))}
+.qr{display:grid;gap:.75rem;padding:0 1.25rem 1.25rem;text-align:center}
+.qr img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 @media(min-width:44rem){
   .setup{grid-template-columns:1.25fr 1fr;align-items:start}
   .stage{height:100%;min-height:24rem}
@@ -209,10 +212,16 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
         <button class="go" id="startBtn">Start puzzle</button>
         <button class="share" id="shareBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></svg><span id="shareTxt" aria-live="polite"></span></button>
         <input id="shareUrl" readonly aria-label="Puzzle link" hidden>
+        <button class="share" id="qrBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14v2M20 14v2M17 17v3M14 20h.01M20 20h.01"/></svg>QR Code</button>
         <p class="note" id="shareNote">The link opens only this photo, at this difficulty.</p>
       </div>
     </div>
   </div>
+</dialog>
+
+<dialog id="qr" aria-labelledby="qrTitle">
+  <div class="dlg-head"><h2 id="qrTitle">QR Code</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m2 2 12 12M14 2 2 14"/></svg></button></div>
+  <div class="qr"><img id="qrImg" alt=""><p class="note" id="qrNote" role="status"></p></div>
 </dialog>
 
 <dialog id="credits" aria-labelledby="crTitle">
@@ -665,7 +674,7 @@ function openSetup(photo){
   $("startBtn").disabled = false;
   if (!$("setup").open) $("setup").showModal();
   $("setup").scrollTop = 0;
-  $("shareBtn").hidden = $("shareNote").hidden = !photo.slug;
+  $("shareBtn").hidden = $("qrBtn").hidden = $("shareNote").hidden = !photo.slug;
   renderSetup();
 }
 function renderSetup(){
@@ -736,6 +745,19 @@ $("shareBtn").onclick = async () => {
     $("shareTxt").textContent = "Copy the link below";
     $("shareUrl").value = url; $("shareUrl").hidden = false; $("shareUrl").select();
   }
+};
+
+// Each share link has a ready-made QR code beside its page, with the photo's preview in the middle.
+$("qrBtn").onclick = async () => {
+  const mine = S, level = S.level, src = `s/${S.slug}/qr-${level}.webp`;
+  $("qrImg").hidden = true; $("qrNote").textContent = "Loading the QR code…";
+  $("qr").showModal();
+  try {
+    await loadImage(src);
+    if (S !== mine || S.level !== level) return;
+    $("qrImg").src = src; $("qrImg").alt = `QR code for ${S.title}`; $("qrImg").hidden = false;
+    $("qrNote").textContent = `Scan to play ${S.title} (${LEVELS.find(l => l.id === level).name}).`;
+  } catch { $("qrNote").textContent = "The QR code didn't load. Check your connection and try again."; }
 };
 
 // The shared puzzle. Null on the normal page, and when a shared link names no known photo.
@@ -1097,6 +1119,7 @@ function goHome(){
 $("backBtn").onclick = $("doneBtn").onclick = () => history.state && history.state.game ? history.back() : goHome();
 addEventListener("popstate", () => {
   if (LOCKED) return;
+  if ($("qr").open) $("qr").close();
   if ($("setup").open) $("setup").close();
   if (!$("game").hidden && !(history.state && history.state.game)) goHome();
 });

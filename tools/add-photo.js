@@ -43,5 +43,5 @@ async function resize(src){
   const end = block.index + block[0].length - "  ],\n".length;
   fs.writeFileSync(INDEX, `${html.slice(0, end)}    [${JSON.stringify(slug)}, ${JSON.stringify(title)}],\n${html.slice(end)}`);
   execFileSync(process.execPath, [path.join(__dirname, "previews.js"), slug], {stdio:"inherit"});
-  console.log(`Added "${title}" as ${slug}.`);
+  console.log(`Added "${title}" as ${slug}. Now run node tools/qr-codes.js to make its QR codes.`);
 })().catch(e => { console.error(e.message); process.exit(1); });
