@@ -23,7 +23,7 @@ python3 -m http.server
 
 then open http://localhost:8000. To add a stock photo, put it in `images/` with a thumbnail of the same name in `images/thumbs/`, and add a line to `PHOTOS` in `index.html`.
 
-Shared links look like `?p=animals-2&d=hard`, using a photo's name in `PHOTOS` and a difficulty id in `LEVELS`. Renaming or removing either breaks links people have already sent.
+Shared links look like `s/animals-2/?d=hard`, using a photo's name in `PHOTOS` and a difficulty id in `LEVELS`. Each `s/<photo>/` folder holds the picture and title that messaging apps show for the link, then opens the game. **After adding or renaming a photo, run `node tools/previews.js`** (needs [Playwright](https://playwright.dev)) and commit the result, or its share link won't work. Renaming or removing a photo or difficulty breaks links people have already sent. The older `?p=animals-2&d=hard` form still works.
 
 ## Photo credits
 
