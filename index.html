@@ -578,8 +578,11 @@ function piecePath(E, c, r){
 
 /* ---------- Home ---------- */
 const pickerCategories = () => [...inSeason(today()), ...Object.keys(PHOTOS).filter(c => !SEASONAL.has(c))];
+// The page was opened from a shared link, so nothing on it may show or lead to another photo.
+const LOCKED = document.documentElement.classList.contains("locked");
 let shown = pickerCategories(), category = shown[0];
 function renderSlides(){
+  if (LOCKED) return;
   $("cats").replaceChildren(...shown.map(c => {
     const b = document.createElement("button");
     b.textContent = c; b.setAttribute("aria-pressed", c === category);
@@ -604,7 +607,7 @@ document.addEventListener("visibilitychange", () => {
   shown = now; if (!shown.includes(category)) category = shown[0];
   renderSlides();
 });
-$("creditList").append(...Object.values(PHOTOS).flat().filter(p => p[2]).map(([,title,by,url]) => {
+if (!LOCKED) $("creditList").append(...Object.values(PHOTOS).flat().filter(p => p[2]).map(([,title,by,url]) => {
   const li = document.createElement("li"), a = document.createElement("a");
   a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = title;
   li.append(a, " by " + by); return li;
@@ -734,12 +737,12 @@ $("shareBtn").onclick = async () => {
   }
 };
 
-// Non-null when the page was opened from a valid shared link.
+// The shared puzzle. Null on the normal page, and when a shared link names no known photo.
 const LINK = (() => {
   const q = new URLSearchParams(location.search);
-  if (!q.has("p")) return null;
-  const photo = Object.values(PHOTOS).flat().find(p => p[0] === q.get("p")), level = LEVELS.find(l => l.id === q.get("d"));
-  if (!photo || !level) return null;
+  if (!LOCKED) return null;
+  const photo = Object.values(PHOTOS).flat().find(p => p[0] === q.get("p")), level = LEVELS.find(l => l.id === q.get("d")) || LEVELS[0];
+  if (!photo) return null;
   const [slug, title, by, url] = photo;
   const o = {slug, title, by, url, level:level.id};
   o.key = [slug, o.level].join();
@@ -1092,7 +1095,7 @@ function goHome(){
 }
 $("backBtn").onclick = $("doneBtn").onclick = () => history.state && history.state.game ? history.back() : goHome();
 addEventListener("popstate", () => {
-  if (LINK) return;
+  if (LOCKED) return;
   if ($("setup").open) $("setup").close();
   if (!$("game").hidden && !(history.state && history.state.game)) goHome();
 });
@@ -1103,7 +1106,7 @@ renderSlides(); renderResume();
 if (LINK){
   document.title = `${LINK.title}: a Photorama puzzle`;
   $("aboutTitle").textContent = LINK.title;
-  if (LINK.by){ $("aboutBy").textContent = `Photo by ${LINK.by}, CC BY 2.0`; $("aboutBy").href = LINK.url; }
+  if (LINK.by){ $("aboutBy").textContent = `Photo by ${LINK.by}, CC BY 2.0`; $("aboutBy").href = "https://creativecommons.org/licenses/by/2.0/"; } // not the Flickr page, which leads to other photos
   else $("aboutBy").hidden = true;
   $("about").hidden = false;
   // Show the shareable address, so passing it on from the browser keeps the preview. Files still load from here.
@@ -1114,9 +1117,9 @@ if (LINK){
   document.querySelector('[property="og:image"]').content = new URL(`s/${LINK.slug}/preview.jpg`, base.href).href;
   document.querySelectorAll('[property^="og:image:"]').forEach(m => m.remove());
   openLink();
-} else if (document.documentElement.classList.contains("locked")){
-  document.documentElement.classList.remove("locked"); history.replaceState(null, "", location.pathname);
-  toast("That puzzle link doesn't work, so here are all the photos.");
+} else if (LOCKED){
+  $("sharedTxt").textContent = "This puzzle link doesn't work. Ask the person who sent it for a new one.";
+  $("shared").hidden = false;
 }
 </script>
 </body>
