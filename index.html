@@ -194,7 +194,7 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
     <div class="pick"><h2>Or pick a photo</h2></div>
     <div class="cats" id="cats" role="group" aria-label="Photo categories"></div>
     <ul class="slides" id="slides"></ul>
-    <footer>Photos are by Flickr photographers, shared under Creative Commons.<br><button id="creditsBtn">See photo credits</button></footer>
+    <footer>Stock photos are by Flickr photographers, shared under Creative Commons.<br><button id="creditsBtn">See photo credits</button></footer>
   </main>
 </div>
 
@@ -217,7 +217,7 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
 
 <dialog id="credits" aria-labelledby="crTitle">
   <div class="dlg-head"><h2 id="crTitle">Photo credits</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m2 2 12 12M14 2 2 14"/></svg></button></div>
-  <div class="credits"><p>Every photo is licensed <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Photos were resized, and are cut into pieces when you play.</p><ul id="creditList"></ul></div>
+  <div class="credits"><p>Every stock photo is licensed <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Photos were resized, and are cut into pieces when you play.</p><ul id="creditList"></ul></div>
 </dialog>
 
 <div id="shared" hidden><p id="sharedTxt" role="status"></p><button class="go" id="retryBtn" hidden>Try again</button></div>
@@ -251,6 +251,11 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
 "use strict";
 // slug, title, photographer, source page
 const PHOTOS = {
+  // Our own pictures, so no photographer or source page. Add one with tools/add-photo.js.
+  "Custom": [
+    ["custom-1", "Poolside bouquet"],
+    ["custom-2", "Holiday smiles"],
+  ],
   "Animals": [
     ["animals-1", "Macaw", "Sarah Sammis", "https://www.flickr.com/photos/pussreboots/15552974345"],
     ["animals-2", "Red fox in snow", "Rob Lee", "https://www.flickr.com/photos/roblee/102165753"],
@@ -596,7 +601,7 @@ document.addEventListener("visibilitychange", () => {
   shown = now; if (!shown.includes(category)) category = shown[0];
   renderSlides();
 });
-$("creditList").append(...Object.values(PHOTOS).flat().map(([,title,by,url]) => {
+$("creditList").append(...Object.values(PHOTOS).flat().filter(p => p[2]).map(([,title,by,url]) => {
   const li = document.createElement("li"), a = document.createElement("a");
   a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = title;
   li.append(a, " by " + by); return li;
@@ -671,7 +676,7 @@ function renderSetup(){
     const l = document.createElement("a"); l.href = S.url; l.target = "_blank"; l.rel = "noopener"; l.textContent = "Photo by " + S.by;
     const c = document.createElement("a"); c.href = "https://creativecommons.org/licenses/by/2.0/"; c.target = "_blank"; c.rel = "noopener"; c.textContent = "CC BY 2.0";
     n.append(l, ", ", c);
-  } else n.append(S.own ? "Your photo stays on this device, so it can't be shared as a link." : "Your photo stays on this device.");
+  } else if (S.own) n.append("Your photo stays on this device, so it can't be shared as a link.");
 }
 $("levels").onchange = e => { S.level = e.target.value; store.set("level", S.level); renderSetup(); };
 // Turns the current setup into the finished picture and a fresh game.
@@ -1094,7 +1099,9 @@ addEventListener("resize", () => { if ($("setup").open) renderSetup(); });
 renderSlides(); renderResume();
 if (LINK){
   document.title = `${LINK.title}: a Photorama puzzle`;
-  $("aboutTitle").textContent = LINK.title; $("aboutBy").textContent = `Photo by ${LINK.by}, CC BY 2.0`; $("aboutBy").href = LINK.url;
+  $("aboutTitle").textContent = LINK.title;
+  if (LINK.by){ $("aboutBy").textContent = `Photo by ${LINK.by}, CC BY 2.0`; $("aboutBy").href = LINK.url; }
+  else $("aboutBy").hidden = true;
   $("about").hidden = false;
   // Show the shareable address, so passing it on from the browser keeps the preview. Files still load from here.
   const base = document.createElement("base"); base.href = new URL(".", location.href).href; document.head.prepend(base);

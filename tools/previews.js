@@ -1,6 +1,7 @@
 // Writes the page behind each share link: s/<photo>/index.html and its preview.jpg, plus preview.jpg for the home page.
 // Messaging apps read a link's preview from the HTML without running the game, so every photo needs its own page.
 // Run it after changing PHOTOS in index.html:  node tools/previews.js   (needs Playwright with Chromium)
+// To write only some photos' pages, name them:  node tools/previews.js custom-1 custom-2
 "use strict";
 const {chromium} = require("playwright");
 const fs = require("fs"), http = require("http"), path = require("path");
@@ -18,7 +19,7 @@ const page = ([slug, title, by], {w, h}) => `<!DOCTYPE html>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Photorama">
 <meta property="og:title" content="${esc(title)}: a Photorama puzzle">
-<meta property="og:description" content="Can you solve this jigsaw? Photo by ${esc(by)}, CC BY 2.0.">
+<meta property="og:description" content="Can you solve this jigsaw?${by ? ` Photo by ${esc(by)}, CC BY 2.0.` : ""}">
 <meta property="og:image" content="${SITE}s/${slug}/preview.jpg">
 <meta property="og:image:width" content="${w}">
 <meta property="og:image:height" content="${h}">
@@ -71,14 +72,17 @@ async function drawHome(){
   try {
     const tab = await browser.newPage();
     await tab.goto(`http://127.0.0.1:${server.address().port}/`);
-    const photos = await tab.evaluate(() => Object.values(PHOTOS).flat());
+    const all = await tab.evaluate(() => Object.values(PHOTOS).flat()), only = process.argv.slice(2);
+    const unknown = only.filter(slug => !all.some(p => p[0] === slug));
+    if (unknown.length) throw new Error(`Not in PHOTOS: ${unknown.join(", ")}`);
+    const photos = only.length ? all.filter(p => only.includes(p[0])) : all;
     for (const p of photos){
       const shot = await tab.evaluate(draw, p[0]), dir = path.join(ROOT, "s", p[0]);
       fs.mkdirSync(dir, {recursive:true});
       fs.writeFileSync(path.join(dir, "preview.jpg"), Buffer.from(shot.jpg, "base64"));
       fs.writeFileSync(path.join(dir, "index.html"), page(p, shot));
     }
-    fs.writeFileSync(path.join(ROOT, "preview.jpg"), Buffer.from(await tab.evaluate(drawHome), "base64"));
+    if (!only.length) fs.writeFileSync(path.join(ROOT, "preview.jpg"), Buffer.from(await tab.evaluate(drawHome), "base64"));
     console.log(`Wrote ${photos.length} share pages.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
