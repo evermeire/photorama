@@ -10,6 +10,7 @@ Turn any photo into a jigsaw puzzle, in the browser.
 - Drag pieces from the tray onto the board. They lock when they land in the right place.
 - **Guide** shows a faint picture on the board, **Peek** shows the whole photo, **Edges** filters the tray to edge pieces, and **Hint** places one piece for you.
 - Pinch, scroll or use the +/− buttons to zoom.
+- **Share this puzzle** gives a link that opens one stock photo at one difficulty, with no way to pick another photo. Your own photos can't be shared this way, because they never leave your device.
 - An unfinished puzzle is saved in the browser, so you can continue later.
 
 ## Development
@@ -21,6 +22,8 @@ python3 -m http.server
 ```
 
 then open http://localhost:8000. To add a stock photo, put it in `images/` with a thumbnail of the same name in `images/thumbs/`, and add a line to `PHOTOS` in `index.html`.
+
+Shared links look like `?p=animals-2&d=hard`, using a photo's name in `PHOTOS` and a difficulty id in `LEVELS`. Renaming or removing either breaks links people have already sent.
 
 ## Photo credits
 

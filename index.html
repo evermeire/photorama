@@ -10,6 +10,7 @@
 <meta property="og:description" content="Turn any photo into a jigsaw puzzle.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f4c430'/%3E%3Cpath d='M6 10h7a4 4 0 1 1 6 0h7v6a4 4 0 1 0 0 6v5H6z' fill='%23d63a24'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<script>if (new URLSearchParams(location.search).has("p")) document.documentElement.classList.add("locked");</script>
 <style>
 @font-face{font-family:Dela;src:url(fonts/dela-gothic-one.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
@@ -72,13 +73,11 @@ dialog h2{font-size:1.35rem;font-weight:800;line-height:1.2}
 .dlg-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem .9rem .75rem 1.25rem}
 .setup{padding:0 1.25rem 1.25rem;display:grid;gap:1.1rem}
 .stage{display:grid;place-items:center;height:min(38dvh,19rem);background:var(--table);border-radius:.6rem;padding:.75rem}
-.frame{position:relative;background-size:cover;touch-action:none}
-.frame.movable{cursor:grab}
+.frame{position:relative;background-size:100% 100%}
 .frame svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;margin-bottom:.45rem;font-weight:800}
 .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
-.shapes{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
 .opt{position:relative;display:block}
 .opt input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 .opt span{display:block;text-align:center;background:var(--page);border-radius:.6rem;padding:.65rem .2rem;font-weight:700;font-size:.95rem;line-height:1.2}
@@ -91,6 +90,11 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
 .go:hover{background:var(--red-deep)}
 .go:focus-visible{outline-color:var(--ink)}
 .go:disabled{opacity:.6;cursor:progress}
+.actions{display:grid;gap:.5rem}
+.share{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.9rem;border:0;border-radius:.75rem;background:var(--page);font-weight:700}
+.share:hover{background:#dfe3e8}
+.share svg{width:1.2rem;height:1.2rem}
+#shareUrl{width:100%;font:inherit;font-size:1rem;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.6rem}
 @media(min-width:44rem){
   .setup{grid-template-columns:1.25fr 1fr;align-items:start}
   .stage{height:100%;min-height:24rem}
@@ -102,6 +106,14 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
 .credits{padding:0 1.25rem 1.25rem;font-size:.925rem}
 .credits ul{margin:1rem 0 0;padding:0;list-style:none;columns:18rem;column-gap:2rem}
 .credits li{padding:.25rem 0;break-inside:avoid}
+
+/* ---------- Opened from a shared link: one photo, one difficulty, no way to the picker ---------- */
+.locked #home,.locked #backBtn,.locked #doneBtn{display:none}
+#shared{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1rem;text-align:center;background:var(--table);color:#fff;font-weight:600}
+#shared .go{width:auto;padding:.5rem 1.5rem}
+.about{flex:1;min-width:0;padding-left:.6rem;line-height:1.2}
+.about b,.about a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.about a{padding:.15rem 0;font-size:.85rem;color:#d3dce3}
 
 /* ---------- Game ---------- */
 #game{position:fixed;inset:0;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);background:var(--table);color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
@@ -187,9 +199,13 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
     <div class="stage" id="stage"><div class="frame" id="frame"><svg id="cut" aria-hidden="true"><path fill="none" stroke="#fff" stroke-opacity=".85" vector-effect="non-scaling-stroke"/></svg></div></div>
     <div class="choices">
       <fieldset><legend>Pieces</legend><div class="levels" id="levels"></div></fieldset>
-      <fieldset><legend>Shape</legend><div class="shapes" id="shapes"></div></fieldset>
       <p class="note" id="setupNote"></p>
-      <button class="go" id="startBtn">Start puzzle</button>
+      <div class="actions">
+        <button class="go" id="startBtn">Start puzzle</button>
+        <button class="share" id="shareBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></svg><span id="shareTxt" aria-live="polite"></span></button>
+        <input id="shareUrl" readonly aria-label="Puzzle link" hidden>
+        <p class="note" id="shareNote">The link opens only this photo, at this difficulty.</p>
+      </div>
     </div>
   </div>
 </dialog>
@@ -199,9 +215,12 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
   <div class="credits"><p>Every photo is licensed <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Photos were resized, and are cut into pieces when you play.</p><ul id="creditList"></ul></div>
 </dialog>
 
+<div id="shared" hidden><p id="sharedTxt" role="status"></p><button class="go" id="retryBtn" hidden>Try again</button></div>
+
 <section id="game" hidden aria-label="Puzzle">
   <div class="bar">
     <button id="backBtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2 4 8l6 6"/></svg>Photos</button>
+    <div class="about" id="about" hidden><b id="aboutTitle"></b><a id="aboutBy" target="_blank" rel="noopener"></a></div>
     <div class="zoom">
       <button id="zOut" aria-label="Zoom out"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 8h12"/></svg></button>
       <button id="zIn" aria-label="Zoom in"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 8h12M8 2v12"/></svg></button>
@@ -466,12 +485,6 @@ const LEVELS = [
   {id:"hard",   name:"Hard",   n:88},
   {id:"expert", name:"Expert", n:150},
 ];
-const SHAPES = [
-  {id:"full", name:"Original", a:0},
-  {id:"tall", name:"Tall",     a:3/4},
-  {id:"sq",   name:"Square",   a:1},
-  {id:"wide", name:"Wide",     a:4/3},
-];
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
 const store = {
@@ -595,7 +608,7 @@ async function pickStock(slug, title, by, url){
   const mine = ++picking;
   try {
     const img = await loadImage(`images/${slug}.jpg`);
-    if (mine === picking) openSetup({img, title, by, url});
+    if (mine === picking) openSetup({img, slug, title, by, url});
   } catch { toast("That photo didn't load. Check your connection and try again."); }
 }
 $("uploadBtn").onclick = () => $("file").click();
@@ -610,7 +623,7 @@ $("file").onchange = async e => {
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(big.naturalWidth*k)); c.height = Math.max(1, Math.round(big.naturalHeight*k));
     c.getContext("2d").drawImage(big, 0, 0, c.width, c.height);
-    if (mine === picking) openSetup({img:c, title:"Your photo"});
+    if (mine === picking) openSetup({img:c, title:"Your photo", own:true});
   } catch { toast("This browser can't open that file. Try a JPEG or PNG photo."); }
   finally { URL.revokeObjectURL(src); }
 };
@@ -621,73 +634,55 @@ function radios(box, name, list, html){
   box.innerHTML = list.map(o => `<label class="opt"><input type="radio" name="${name}" value="${o.id}"><span>${html(o)}</span></label>`).join("");
 }
 radios($("levels"), "level", LEVELS, o => `<b></b>${o.name}`);
-radios($("shapes"), "shape", SHAPES, o => o.name);
 
 function openSetup(photo){
   const i = photo.img;
   if (S && S.objUrl) URL.revokeObjectURL(S.objUrl);
-  S = {...photo, iw:i.naturalWidth||i.width, ih:i.naturalHeight||i.height, fx:.5, fy:.5, shape:"full",
+  S = {...photo, iw:i.naturalWidth||i.width, ih:i.naturalHeight||i.height,
        level:store.get("level") || "easy", seed:Math.random()*2**31|0};
   $("setupTitle").textContent = photo.title;
   const mine = S, show = url => { if (S === mine) $("frame").style.backgroundImage = `url("${url}")`; };
   if (i.src) show(i.src);
   else { $("frame").style.backgroundImage = ""; i.toBlob(b => show(mine.objUrl = URL.createObjectURL(b)), "image/jpeg", .85); }
   document.querySelector(`[name=level][value=${S.level}]`).checked = true;
-  document.querySelector("[name=shape][value=full]").checked = true;
   $("startBtn").disabled = false;
   if (!$("setup").open) $("setup").showModal();
   $("setup").scrollTop = 0;
+  $("shareBtn").hidden = $("shareNote").hidden = !photo.slug;
   renderSetup();
 }
-function crop(){
-  const own = S.iw/S.ih, a = SHAPES.find(s => s.id === S.shape).a || clamp(own, .5, 2);
-  const cw = own > a ? S.ih*a : S.iw, ch = own > a ? S.ih : S.iw/a;
-  return {a, cw, ch, cx:(S.iw-cw)*S.fx, cy:(S.ih-ch)*S.fy};
-}
 function renderSetup(){
-  const {a, cw, ch} = crop(), box = $("stage"), cs = getComputedStyle(box);
+  resetShare();
+  const a = S.iw/S.ih, box = $("stage"), cs = getComputedStyle(box);
   const bw = box.clientWidth - 2*parseFloat(cs.paddingLeft), bh = box.clientHeight - 2*parseFloat(cs.paddingTop);
   const w = Math.min(bw, bh*a), h = w/a, f = $("frame");
   f.style.width = w + "px"; f.style.height = h + "px";
-  f.style.backgroundPosition = `${S.fx*100}% ${S.fy*100}%`;
-  const movable = S.iw - cw > 1 || S.ih - ch > 1;
-  f.classList.toggle("movable", movable);
   LEVELS.forEach((l,k) => { const g = gridFor(a, l.n); $("levels").querySelectorAll("b")[k].textContent = g.cols*g.rows; });
   const g = gridFor(a, LEVELS.find(l => l.id === S.level).n), E = cutEdges(g.cols, g.rows, w, h, S.seed);
   $("cut").setAttribute("viewBox", `0 0 ${w} ${h}`);
   $("cut").firstElementChild.setAttribute("d", [...E.h.slice(1,-1).flat(), ...E.v.flatMap(r => r.slice(1,-1))].map(e => "M" + P(e[0]) + seg(e)).join(""));
   const n = $("setupNote"); n.replaceChildren();
-  if (movable) n.append("Drag the photo to choose which part to keep.");
-  else if (S.by){
+  if (S.by){
     const l = document.createElement("a"); l.href = S.url; l.target = "_blank"; l.rel = "noopener"; l.textContent = "Photo by " + S.by;
     const c = document.createElement("a"); c.href = "https://creativecommons.org/licenses/by/2.0/"; c.target = "_blank"; c.rel = "noopener"; c.textContent = "CC BY 2.0";
     n.append(l, ", ", c);
-  } else n.append("Your photo stays on this device.");
+  } else n.append(S.own ? "Your photo stays on this device, so it can't be shared as a link." : "Your photo stays on this device.");
 }
 $("levels").onchange = e => { S.level = e.target.value; store.set("level", S.level); renderSetup(); };
-$("shapes").onchange = e => { S.shape = e.target.value; S.fx = S.fy = .5; renderSetup(); };
-{
-  let last = null; const f = $("frame");
-  f.onpointerdown = e => { last = e; f.setPointerCapture(e.pointerId); };
-  f.onpointermove = e => {
-    if (!last || e.pointerId !== last.pointerId) return;
-    const {cw, ch} = crop(), k = cw/f.clientWidth;
-    if (S.iw-cw > 1) S.fx = clamp(S.fx - (e.clientX-last.clientX)*k/(S.iw-cw), 0, 1);
-    if (S.ih-ch > 1) S.fy = clamp(S.fy - (e.clientY-last.clientY)*k/(S.ih-ch), 0, 1);
-    last = e; f.style.backgroundPosition = `${S.fx*100}% ${S.fy*100}%`;
-  };
-  f.onpointerup = f.onpointercancel = () => last = null;
-}
-$("startBtn").onclick = async () => {
-  $("startBtn").disabled = true;
-  const {a, cw, ch, cx, cy} = crop(), long = clamp(Math.max(cw,ch), 1000, 1600);
+// Turns the current setup into the finished picture and a fresh game.
+function prepare(){
+  const a = S.iw/S.ih, long = clamp(Math.max(S.iw,S.ih), 1000, 1600);
   const c = document.createElement("canvas");
   c.width = Math.round(a >= 1 ? long : long*a); c.height = Math.round(a >= 1 ? long/a : long);
   const x = c.getContext("2d"); x.imageSmoothingQuality = "high";
-  x.drawImage(S.img, cx, cy, cw, ch, 0, 0, c.width, c.height);
+  x.drawImage(S.img, 0, 0, c.width, c.height);
   const g = gridFor(a, LEVELS.find(l => l.id === S.level).n);
+  return [c, {title:S.title, level:S.level, ...g, seed:S.seed, time:0, hints:0, placed:[], loose:[], order:null, guide:S.level === "easy"}];
+}
+$("startBtn").onclick = async () => {
+  $("startBtn").disabled = true;
+  const [c, save] = prepare();
   store.del("game");
-  const save = {title:S.title, level:S.level, ...g, seed:S.seed, time:0, hints:0, placed:[], loose:[], order:null, guide:S.level === "easy"};
   try {
     const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", .9));
     await idb.put(blob);
@@ -702,6 +697,55 @@ function thumb(c){
   t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
   return t.toDataURL("image/jpeg", .7);
 }
+
+/* ---------- Sharing: ?p=<photo>&d=<difficulty> ---------- */
+function shareLink(){
+  const u = new URL(location.pathname, location.href), q = u.searchParams;
+  q.set("p", S.slug); q.set("d", S.level);
+  return u.href;
+}
+function resetShare(){ $("shareTxt").textContent = "Share this puzzle"; $("shareUrl").hidden = true; }
+$("shareBtn").onclick = async () => {
+  const url = shareLink();
+  // Phones get their share sheet; computers get the link on the clipboard.
+  if (navigator.share && matchMedia("(pointer:coarse)").matches){
+    try { await navigator.share({title:`${S.title}: a Photorama puzzle`, url}); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); $("shareTxt").textContent = "Link copied"; }
+  catch {
+    $("shareTxt").textContent = "Copy the link below";
+    $("shareUrl").value = url; $("shareUrl").hidden = false; $("shareUrl").select();
+  }
+};
+
+// Non-null when the page was opened from a valid shared link.
+const LINK = (() => {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("p")) return null;
+  const photo = Object.values(PHOTOS).flat().find(p => p[0] === q.get("p")), level = LEVELS.find(l => l.id === q.get("d"));
+  if (!photo || !level) return null;
+  const [slug, title, by, url] = photo;
+  const o = {slug, title, by, url, level:level.id};
+  o.key = [slug, o.level].join();
+  o.seed = [...o.key].reduce((h,c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261); // same cut for everyone
+  return o;
+})();
+async function openLink(){
+  $("shared").hidden = false; $("retryBtn").hidden = true;
+  $("sharedTxt").textContent = "Loading your puzzle…";
+  try {
+    const img = await loadImage(`images/${LINK.slug}.jpg`);
+    S = {...LINK, img, iw:img.naturalWidth, ih:img.naturalHeight};
+    const [c, fresh] = prepare(), saved = store.get("shared");
+    $("shared").hidden = true;
+    play(c, saved && saved.link === LINK.key ? saved : fresh);
+  } catch {
+    $("sharedTxt").textContent = "The photo didn't load. Check your connection and try again.";
+    $("retryBtn").hidden = false;
+  }
+}
+$("retryBtn").onclick = openLink;
 
 /* ---------- Resume ---------- */
 function renderResume(){
@@ -746,7 +790,7 @@ function play(image, save){
   for (const i of order) if (!placed.has(i) && !loose.has(i)) toTray(G.pieces[i]);
   for (const [i,[x,y]] of loose) if (!placed.has(i)) toBoard(G.pieces[i], x, y);
   tray.scrollTo(0, 0);
-  if (!(history.state && history.state.game)) history.pushState({game:1}, "");
+  if (!LINK && !(history.state && history.state.game)) history.pushState({game:1}, "");
   progress(); persist();
 }
 function shuffle(a){ for (let i=a.length-1; i>0; i--){ const j = Math.random()*(i+1)|0; [a[i],a[j]] = [a[j],a[i]]; } return a; }
@@ -996,13 +1040,16 @@ function progress(){
 function persist(){
   if (!G || G.done || G.volatile || $("game").hidden) return;
   const {title, level, cols, rows, seed, time, hints, thumb, guide} = G;
-  store.set("game", {title, level, cols, rows, seed, time, hints, thumb, guide,
+  // A shared puzzle has its own save, so it never replaces one the player started themselves.
+  store.set(LINK ? "shared" : "game", {link:LINK ? LINK.key : undefined, title, level, cols, rows, seed, time, hints, thumb, guide,
     placed:G.pieces.filter(p => p.where === "done").map(p => p.id),
     loose:G.pieces.filter(p => p.where === "board").map(p => [p.id, Math.round(p.x), Math.round(p.y)]),
     order:[...tray.querySelectorAll(".piece")].map(n => +n.dataset.id)});
 }
 function win(){
-  G.done = true; store.del("game"); idb.del().catch(() => {}); trayNote(); zoomTo(1);
+  G.done = true;
+  if (LINK) store.del("shared"); else { store.del("game"); idb.del().catch(() => {}); }
+  trayNote(); zoomTo(1);
   // the cut lines melt away and leave the photo whole
   const gi = $("guideImg"); gi.style.transition = calm() ? "" : "opacity 1s .25s"; gi.className = "peek";
   setTimeout(() => gi.style.transition = "", 1400);
@@ -1015,9 +1062,9 @@ function win(){
     else msg += ` Your best on ${name} is ${fmtTime(old)}.`;
   }
   $("winTxt").textContent = msg;
-  const next = LEVELS[LEVELS.findIndex(l => l.id === G.level)+1];
+  const next = LINK ? null : LEVELS[LEVELS.findIndex(l => l.id === G.level)+1];
   $("againBtn").textContent = next ? `Try it on ${next.name}` : "Play it again";
-  $("againBtn").onclick = () => {
+  $("againBtn").onclick = LINK ? openLink : () => {
     const {image, title, W, H} = G, level = (next || LEVELS[3]).id;
     openSetup({img:image, title}); S.level = level;
     document.querySelector(`[name=level][value=${level}]`).checked = true; renderSetup();
@@ -1030,6 +1077,7 @@ function goHome(){
 }
 $("backBtn").onclick = $("doneBtn").onclick = () => history.state && history.state.game ? history.back() : goHome();
 addEventListener("popstate", () => {
+  if (LINK) return;
   if ($("setup").open) $("setup").close();
   if (!$("game").hidden && !(history.state && history.state.game)) goHome();
 });
@@ -1037,6 +1085,14 @@ if (history.state && history.state.game) history.replaceState(null, "");
 addEventListener("resize", () => { if ($("setup").open) renderSetup(); });
 
 renderSlides(); renderResume();
+if (LINK){
+  document.title = `${LINK.title}: a Photorama puzzle`;
+  $("aboutTitle").textContent = LINK.title; $("aboutBy").textContent = `Photo by ${LINK.by}, CC BY 2.0`; $("aboutBy").href = LINK.url;
+  $("about").hidden = false; openLink();
+} else if (document.documentElement.classList.contains("locked")){
+  document.documentElement.classList.remove("locked"); history.replaceState(null, "", location.pathname);
+  toast("That puzzle link doesn't work, so here are all the photos.");
+}
 </script>
 </body>
 </html>
