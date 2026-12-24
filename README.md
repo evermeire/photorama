@@ -4,7 +4,8 @@ Turn any photo into a jigsaw puzzle, in the browser.
 
 **Play:** https://evermeire.github.io/photorama/
 
-- Pick from 56 photos in seven categories, or use a photo from your phone. Your own photos stay on your device and are never uploaded.
+- Pick from 56 photos in seven year-round categories, or use a photo from your phone. Your own photos stay on your device and are never uploaded.
+- Seasonal photos come first and change with the date: Christmas and Hanukkah in December, Halloween in October, July 4th, spring, and so on.
 - Four difficulty levels, from about 12 to about 150 pieces.
 - Drag pieces from the tray onto the board. They lock when they land in the right place.
 - **Guide** shows a faint picture on the board, **Peek** shows the whole photo, **Edges** filters the tray to edge pieces, and **Hint** places one piece for you.
@@ -26,3 +27,7 @@ then open http://localhost:8000. To add a stock photo, put it in `images/` with 
 The stock photos come from the [Open Images Dataset](https://storage.googleapis.com/openimages/web/index.html), which lists them as [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). They have been resized. Each photographer is credited in the app under "See photo credits".
 
 Fonts: Dela Gothic One and Figtree, under the SIL Open Font License (see `fonts/`).
+
+## Seasonal photos
+
+Seasonal categories are also in `PHOTOS`. `inSeason` in `index.html` decides when each one shows, using the visitor's own date, Northern Hemisphere seasons and US holidays. To see another day, add a date to the address, such as `?date=2027-10-15`.
