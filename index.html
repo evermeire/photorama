@@ -73,13 +73,11 @@ dialog h2{font-size:1.35rem;font-weight:800;line-height:1.2}
 .dlg-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem .9rem .75rem 1.25rem}
 .setup{padding:0 1.25rem 1.25rem;display:grid;gap:1.1rem}
 .stage{display:grid;place-items:center;height:min(38dvh,19rem);background:var(--table);border-radius:.6rem;padding:.75rem}
-.frame{position:relative;background-size:cover;touch-action:none}
-.frame.movable{cursor:grab}
+.frame{position:relative;background-size:100% 100%}
 .frame svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;margin-bottom:.45rem;font-weight:800}
 .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
-.shapes{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
 .opt{position:relative;display:block}
 .opt input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 .opt span{display:block;text-align:center;background:var(--page);border-radius:.6rem;padding:.65rem .2rem;font-weight:700;font-size:.95rem;line-height:1.2}
@@ -201,7 +199,6 @@ legend{padding:0;margin-bottom:.45rem;font-weight:800}
     <div class="stage" id="stage"><div class="frame" id="frame"><svg id="cut" aria-hidden="true"><path fill="none" stroke="#fff" stroke-opacity=".85" vector-effect="non-scaling-stroke"/></svg></div></div>
     <div class="choices">
       <fieldset><legend>Pieces</legend><div class="levels" id="levels"></div></fieldset>
-      <fieldset><legend>Shape</legend><div class="shapes" id="shapes"></div></fieldset>
       <p class="note" id="setupNote"></p>
       <div class="actions">
         <button class="go" id="startBtn">Start puzzle</button>
@@ -326,12 +323,6 @@ const LEVELS = [
   {id:"medium", name:"Medium", n:40},
   {id:"hard",   name:"Hard",   n:88},
   {id:"expert", name:"Expert", n:150},
-];
-const SHAPES = [
-  {id:"full", name:"Original", a:0},
-  {id:"tall", name:"Tall",     a:3/4},
-  {id:"sq",   name:"Square",   a:1},
-  {id:"wide", name:"Wide",     a:4/3},
 ];
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
@@ -474,72 +465,48 @@ function radios(box, name, list, html){
   box.innerHTML = list.map(o => `<label class="opt"><input type="radio" name="${name}" value="${o.id}"><span>${html(o)}</span></label>`).join("");
 }
 radios($("levels"), "level", LEVELS, o => `<b></b>${o.name}`);
-radios($("shapes"), "shape", SHAPES, o => o.name);
 
 function openSetup(photo){
   const i = photo.img;
   if (S && S.objUrl) URL.revokeObjectURL(S.objUrl);
-  S = {...photo, iw:i.naturalWidth||i.width, ih:i.naturalHeight||i.height, fx:.5, fy:.5, shape:"full",
+  S = {...photo, iw:i.naturalWidth||i.width, ih:i.naturalHeight||i.height,
        level:store.get("level") || "easy", seed:Math.random()*2**31|0};
   $("setupTitle").textContent = photo.title;
   const mine = S, show = url => { if (S === mine) $("frame").style.backgroundImage = `url("${url}")`; };
   if (i.src) show(i.src);
   else { $("frame").style.backgroundImage = ""; i.toBlob(b => show(mine.objUrl = URL.createObjectURL(b)), "image/jpeg", .85); }
   document.querySelector(`[name=level][value=${S.level}]`).checked = true;
-  document.querySelector("[name=shape][value=full]").checked = true;
   $("startBtn").disabled = false;
   if (!$("setup").open) $("setup").showModal();
   $("setup").scrollTop = 0;
   $("shareBtn").hidden = $("shareNote").hidden = !photo.slug;
   renderSetup();
 }
-function crop(){
-  const own = S.iw/S.ih, a = SHAPES.find(s => s.id === S.shape).a || clamp(own, .5, 2);
-  const cw = own > a ? S.ih*a : S.iw, ch = own > a ? S.ih : S.iw/a;
-  return {a, cw, ch, cx:(S.iw-cw)*S.fx, cy:(S.ih-ch)*S.fy};
-}
 function renderSetup(){
   resetShare();
-  const {a, cw, ch} = crop(), box = $("stage"), cs = getComputedStyle(box);
+  const a = S.iw/S.ih, box = $("stage"), cs = getComputedStyle(box);
   const bw = box.clientWidth - 2*parseFloat(cs.paddingLeft), bh = box.clientHeight - 2*parseFloat(cs.paddingTop);
   const w = Math.min(bw, bh*a), h = w/a, f = $("frame");
   f.style.width = w + "px"; f.style.height = h + "px";
-  f.style.backgroundPosition = `${S.fx*100}% ${S.fy*100}%`;
-  const movable = S.iw - cw > 1 || S.ih - ch > 1;
-  f.classList.toggle("movable", movable);
   LEVELS.forEach((l,k) => { const g = gridFor(a, l.n); $("levels").querySelectorAll("b")[k].textContent = g.cols*g.rows; });
   const g = gridFor(a, LEVELS.find(l => l.id === S.level).n), E = cutEdges(g.cols, g.rows, w, h, S.seed);
   $("cut").setAttribute("viewBox", `0 0 ${w} ${h}`);
   $("cut").firstElementChild.setAttribute("d", [...E.h.slice(1,-1).flat(), ...E.v.flatMap(r => r.slice(1,-1))].map(e => "M" + P(e[0]) + seg(e)).join(""));
   const n = $("setupNote"); n.replaceChildren();
-  if (movable) n.append("Drag the photo to choose which part to keep.");
-  else if (S.by){
+  if (S.by){
     const l = document.createElement("a"); l.href = S.url; l.target = "_blank"; l.rel = "noopener"; l.textContent = "Photo by " + S.by;
     const c = document.createElement("a"); c.href = "https://creativecommons.org/licenses/by/2.0/"; c.target = "_blank"; c.rel = "noopener"; c.textContent = "CC BY 2.0";
     n.append(l, ", ", c);
   } else n.append(S.own ? "Your photo stays on this device, so it can't be shared as a link." : "Your photo stays on this device.");
 }
 $("levels").onchange = e => { S.level = e.target.value; store.set("level", S.level); renderSetup(); };
-$("shapes").onchange = e => { S.shape = e.target.value; S.fx = S.fy = .5; renderSetup(); };
-{
-  let last = null; const f = $("frame");
-  f.onpointerdown = e => { resetShare(); last = e; f.setPointerCapture(e.pointerId); };
-  f.onpointermove = e => {
-    if (!last || e.pointerId !== last.pointerId) return;
-    const {cw, ch} = crop(), k = cw/f.clientWidth;
-    if (S.iw-cw > 1) S.fx = clamp(S.fx - (e.clientX-last.clientX)*k/(S.iw-cw), 0, 1);
-    if (S.ih-ch > 1) S.fy = clamp(S.fy - (e.clientY-last.clientY)*k/(S.ih-ch), 0, 1);
-    last = e; f.style.backgroundPosition = `${S.fx*100}% ${S.fy*100}%`;
-  };
-  f.onpointerup = f.onpointercancel = () => last = null;
-}
 // Turns the current setup into the finished picture and a fresh game.
 function prepare(){
-  const {a, cw, ch, cx, cy} = crop(), long = clamp(Math.max(cw,ch), 1000, 1600);
+  const a = S.iw/S.ih, long = clamp(Math.max(S.iw,S.ih), 1000, 1600);
   const c = document.createElement("canvas");
   c.width = Math.round(a >= 1 ? long : long*a); c.height = Math.round(a >= 1 ? long/a : long);
   const x = c.getContext("2d"); x.imageSmoothingQuality = "high";
-  x.drawImage(S.img, cx, cy, cw, ch, 0, 0, c.width, c.height);
+  x.drawImage(S.img, 0, 0, c.width, c.height);
   const g = gridFor(a, LEVELS.find(l => l.id === S.level).n);
   return [c, {title:S.title, level:S.level, ...g, seed:S.seed, time:0, hints:0, placed:[], loose:[], order:null, guide:S.level === "easy"}];
 }
@@ -562,14 +529,10 @@ function thumb(c){
   return t.toDataURL("image/jpeg", .7);
 }
 
-/* ---------- Sharing ----------
-   ?p=<photo>&d=<difficulty>, plus s=<shape> and x, y=<crop position, %> when they matter. */
+/* ---------- Sharing: ?p=<photo>&d=<difficulty> ---------- */
 function shareLink(){
-  const u = new URL(location.pathname, location.href), q = u.searchParams, {cw, ch} = crop();
+  const u = new URL(location.pathname, location.href), q = u.searchParams;
   q.set("p", S.slug); q.set("d", S.level);
-  if (S.shape !== "full") q.set("s", S.shape);
-  if (S.iw-cw > 1 && S.fx !== .5) q.set("x", Math.round(S.fx*100));
-  if (S.ih-ch > 1 && S.fy !== .5) q.set("y", Math.round(S.fy*100));
   return u.href;
 }
 function resetShare(){ $("shareTxt").textContent = "Share this puzzle"; $("shareUrl").hidden = true; }
@@ -593,10 +556,9 @@ const LINK = (() => {
   if (!q.has("p")) return null;
   const photo = Object.values(PHOTOS).flat().find(p => p[0] === q.get("p")), level = LEVELS.find(l => l.id === q.get("d"));
   if (!photo || !level) return null;
-  const pos = k => { const v = parseInt(q.get(k), 10); return Number.isNaN(v) ? .5 : clamp(v, 0, 100)/100; };
-  const [slug, title, by, url] = photo, shape = (SHAPES.find(s => s.id === q.get("s")) || SHAPES[0]).id;
-  const o = {slug, title, by, url, level:level.id, shape, fx:pos("x"), fy:pos("y")};
-  o.key = [slug, o.level, shape, o.fx, o.fy].join();
+  const [slug, title, by, url] = photo;
+  const o = {slug, title, by, url, level:level.id};
+  o.key = [slug, o.level].join();
   o.seed = [...o.key].reduce((h,c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261); // same cut for everyone
   return o;
 })();
