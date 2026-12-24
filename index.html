@@ -8,7 +8,12 @@
 <meta name="theme-color" content="#f4c430">
 <meta property="og:title" content="Photorama">
 <meta property="og:description" content="Turn any photo into a jigsaw puzzle.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f4c430'/%3E%3Cpath d='M6 10h7a4 4 0 1 1 6 0h7v6a4 4 0 1 0 0 6v5H6z' fill='%23d63a24'/%3E%3C/svg%3E">
+<meta property="og:image" content="https://evermeire.github.io/photorama/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
 <script>if (new URLSearchParams(location.search).has("p")) document.documentElement.classList.add("locked");</script>
 <style>
@@ -698,10 +703,12 @@ function thumb(c){
   return t.toDataURL("image/jpeg", .7);
 }
 
-/* ---------- Sharing: ?p=<photo>&d=<difficulty> ---------- */
+/* ---------- Sharing ----------
+   Links are s/<photo>/?d=<difficulty>. Those pages, made by tools/previews.js, hold the photo's link preview
+   and forward here as ?p=<photo>&d=<difficulty>. */
 function shareLink(){
-  const u = new URL(location.pathname, location.href), q = u.searchParams;
-  q.set("p", S.slug); q.set("d", S.level);
+  const u = new URL(`s/${S.slug}/`, document.baseURI);
+  u.searchParams.set("d", S.level);
   return u.href;
 }
 function resetShare(){ $("shareTxt").textContent = "Share this puzzle"; $("shareUrl").hidden = true; }
@@ -1088,7 +1095,15 @@ renderSlides(); renderResume();
 if (LINK){
   document.title = `${LINK.title}: a Photorama puzzle`;
   $("aboutTitle").textContent = LINK.title; $("aboutBy").textContent = `Photo by ${LINK.by}, CC BY 2.0`; $("aboutBy").href = LINK.url;
-  $("about").hidden = false; openLink();
+  $("about").hidden = false;
+  // Show the shareable address, so passing it on from the browser keeps the preview. Files still load from here.
+  const base = document.createElement("base"); base.href = new URL(".", location.href).href; document.head.prepend(base);
+  history.replaceState(null, "", `s/${LINK.slug}/?d=${LINK.level}`);
+  // Some apps do run the page before reading its preview
+  document.querySelector('[property="og:title"]').content = document.title;
+  document.querySelector('[property="og:image"]').content = new URL(`s/${LINK.slug}/preview.jpg`, base.href).href;
+  document.querySelectorAll('[property^="og:image:"]').forEach(m => m.remove());
+  openLink();
 } else if (document.documentElement.classList.contains("locked")){
   document.documentElement.classList.remove("locked"); history.replaceState(null, "", location.pathname);
   toast("That puzzle link doesn't work, so here are all the photos.");
